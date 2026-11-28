@@ -117,7 +117,10 @@ static const u8 sStarterLabelCoords[STARTER_MON_COUNT][2] =
 static const u16 sStarterMon[STARTER_MON_COUNT] =
 {
     GRASS_STARTER,
-    FIRE_STARTER,
+    // DEBUG: Torchic replaced with the god Zigzagoon (shiny, God III,
+    // Extreme Speed — set in CB2_GiveStarter). Revert to FIRE_STARTER
+    // for a normal playthrough.
+    SPECIES_ZIGZAGOON,
     WATER_STARTER,
 };
 

@@ -1014,6 +1014,16 @@ static void CB2_GiveStarter(void)
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
     starterMon = GetStarterPokemon(gSpecialVar_Result);
     ScriptGiveMon(starterMon, 5, ITEM_NONE);
+    if (starterMon == SPECIES_ZIGZAGOON)
+    {
+        // DEBUG: the god Zigzagoon starter — shiny, hidden ability
+        // (God III, ability slot 2), Extreme Speed in move slot 1.
+        u8 abilityNum = 2;
+        bool32 isShiny = TRUE;
+        SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ABILITY_NUM, &abilityNum);
+        SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_IS_SHINY, &isShiny);
+        SetMonMoveSlot(&gParties[B_TRAINER_PLAYER][0], MOVE_EXTREME_SPEED, 0);
+    }
     ResetTasks();
     PlayBattleBGM();
     SetMainCallback2(CB2_StartFirstBattle);
