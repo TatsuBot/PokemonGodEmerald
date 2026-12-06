@@ -2238,90 +2238,6 @@ static bool32 IsRegularTrainerClass(u8 trainerClass)
     }
 }
 
-static bool32 IsLevelEvolutionMethod(u16 method)
-{
-    return method == EVO_LEVEL || method == EVO_LEVEL_BATTLE_ONLY;
-}
-
-static enum Species PickInjectedSpecies(u8 level)
-{
-    enum Species species;
-
-    // Roll until we get an enabled, regular Gen 4-9 species. Battle-only
-    // forms (Mega, Primal, Ultra Burst, Gigantamax, Tera, Totem) and
-    // legendaries/mythicals/Ultra Beasts/Paradox are excluded.
-    do
-    {
-        species = SPECIES_BULBASAUR + Random() % (NUM_SPECIES - SPECIES_BULBASAUR);
-    } while (!IsSpeciesEnabled(species)
-          || gSpeciesInfo[species].natDexNum < NATIONAL_DEX_TURTWIG
-          || gSpeciesInfo[species].isMegaEvolution
-          || gSpeciesInfo[species].isPrimalReversion
-          || gSpeciesInfo[species].isUltraBurst
-          || gSpeciesInfo[species].isGigantamax
-          || gSpeciesInfo[species].isTeraForm
-          || gSpeciesInfo[species].isTotem
-          || gSpeciesInfo[species].isRestrictedLegendary
-          || gSpeciesInfo[species].isSubLegendary
-          || gSpeciesInfo[species].isMythical
-          || gSpeciesInfo[species].isUltraBeast
-          || gSpeciesInfo[species].isParadox);
-
-    // Devolve while this stage evolves in by level above the target
-    // level (e.g. Salamence at level 30 becomes Shelgon).
-    enum Species preEvo;
-    while ((preEvo = GetSpeciesPreEvolution(species)) != SPECIES_NONE)
-    {
-        const struct Evolution *evos = GetSpeciesEvolutions(preEvo);
-        bool32 tooEvolved = FALSE;
-        if (evos != NULL)
-        {
-            for (int j = 0; evos[j].method != EVOLUTIONS_END; j++)
-            {
-                if (SanitizeSpeciesId(evos[j].targetSpecies) == species
-                 && IsLevelEvolutionMethod(evos[j].method)
-                 && evos[j].param > level)
-                    tooEvolved = TRUE;
-            }
-        }
-        if (!tooEvolved)
-            break;
-        species = preEvo;
-    }
-
-    // Evolve while this stage would have evolved by level by now
-    // (e.g. Bagon at level 55 becomes Salamence). Branching level
-    // evolutions pick one qualifying target at random.
-    bool32 evolved = TRUE;
-    while (evolved)
-    {
-        const struct Evolution *evos = GetSpeciesEvolutions(species);
-        int count = 0;
-        evolved = FALSE;
-        if (evos == NULL)
-            break;
-        for (int j = 0; evos[j].method != EVOLUTIONS_END; j++)
-        {
-            if (IsLevelEvolutionMethod(evos[j].method) && evos[j].param <= level)
-                count++;
-        }
-        if (count == 0)
-            break;
-        int pick = Random() % count;
-        for (int j = 0; evos[j].method != EVOLUTIONS_END; j++)
-        {
-            if (IsLevelEvolutionMethod(evos[j].method) && evos[j].param <= level && pick-- == 0)
-            {
-                species = evos[j].targetSpecies;
-                evolved = TRUE;
-                break;
-            }
-        }
-    }
-
-    return species;
-}
-
 void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer *trainer)
 {
     s32 i;
@@ -2368,7 +2284,12 @@ void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Traine
 
         struct TrainerMon injectedMon = {0};
         injectedMon.lvl = minLevel + Random() % (maxLevel - minLevel + 1);
-        injectedMon.species = PickInjectedSpecies(injectedMon.lvl);
+        // After gym 7, the injected mon has a 1-in-20 chance of being a
+        // legendary (any generation) instead of a regular Gen 4-9 mon.
+        if (GetBadgeCount() >= 7 && Random() % 20 == 0)
+            injectedMon.species = PickRandomSpeciesFromGenerations(1, 9, injectedMon.lvl, FALSE, TRUE);
+        else
+            injectedMon.species = PickRandomSpeciesFromGenerations(4, 9, injectedMon.lvl, FALSE, FALSE);
         injectedMon.iv = GetMonData(&party[0], MON_DATA_IVS);
         injectedMon.nature = NATURE_RANDOM;
         injectedMon.gender = TRAINER_MON_RANDOM_GENDER;

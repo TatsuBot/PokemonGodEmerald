@@ -524,6 +524,24 @@ void CreateWildMon(enum Species species, u8 level)
 #define TRY_GET_ABILITY_INFLUENCED_WILD_MON_INDEX(wildPokemon, type, ability, ptr, count) TryGetAbilityInfluencedWildMonIndex(wildPokemon, type, ability, ptr)
 #endif
 
+// DEBUG: generation unlocks — each gym badge unlocks one more
+// generation in wild encounters (gym 1 = Gen 4, gym 2 = Gen 5, ...,
+// gym 6 = Gen 9), cumulative. Each generation gets an equal share of
+// encounters: the native table is one share, each unlocked generation
+// is one share, so after gym 6 the split is 1/7 native, 6/7 unlocked.
+// Replaced encounters keep the rolled level, evolution stage adjusted;
+// water and fishing encounters only pull Water-types.
+static enum Species MaybeReplaceWildSpecies(enum Species species, u8 level, bool32 waterOnly)
+{
+    u8 badges = GetBadgeCount();
+    if (badges == 0)
+        return species;
+    u8 unlockedGens = badges > 6 ? 6 : badges;
+    if (Random() % (unlockedGens + 1) == 0)
+        return species;
+    return PickRandomSpeciesFromGenerations(4, 3 + unlockedGens, level, waterOnly, FALSE);
+}
+
 bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, enum WildPokemonArea area, u8 flags)
 {
     u8 wildMonIndex = 0;
@@ -578,7 +596,7 @@ bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, enum WildPok
     if (gMapHeader.mapLayoutId != LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS && flags & WILD_CHECK_KEEN_EYE && !IsAbilityAllowingEncounter(level))
         return FALSE;
 
-    CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
+    CreateWildMon(MaybeReplaceWildSpecies(wildMonInfo->wildPokemon[wildMonIndex].species, level, area == WILD_AREA_WATER), level);
     return TRUE;
 }
 
@@ -589,6 +607,7 @@ static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 
     u8 level = ChooseWildMonLevel(wildMonInfo->wildPokemon, wildMonIndex, WILD_AREA_FISHING);
 
     UpdateChainFishingStreak();
+    wildMonSpecies = MaybeReplaceWildSpecies(wildMonSpecies, level, TRUE);
     CreateWildMon(wildMonSpecies, level);
     return wildMonSpecies;
 }

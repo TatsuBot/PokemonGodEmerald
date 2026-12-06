@@ -254,3 +254,14 @@ bool8 FlagGet(u16 id)
 
     return TRUE;
 }
+
+u8 GetBadgeCount(void)
+{
+    u8 count = 0;
+    for (u16 flag = FLAG_BADGE01_GET; flag <= FLAG_BADGE08_GET; flag++)
+    {
+        if (FlagGet(flag))
+            count++;
+    }
+    return count;
+}

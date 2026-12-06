@@ -6562,6 +6562,122 @@ enum Species GetSpeciesPreEvolution(enum Species species)
     return SPECIES_NONE;
 }
 
+// DEBUG feature support (trainer injection, wild encounter generation
+// unlocks): pick a random species from generations [minGen, maxGen],
+// each generation equally likely, with its evolution stage adjusted to
+// the given level (no level 30 Salamence, no level 55 Bagon).
+// Battle-only forms (Mega, Primal, Ultra Burst, Gigantamax, Tera,
+// Totem) are always excluded. legendaryOnly selects the legendary pool
+// (restricted/sub-legendary/mythical/Ultra Beast/Paradox); otherwise
+// that pool is excluded. waterOnly restricts to Water-types.
+static const struct
+{
+    u16 firstDex;
+    u16 lastDex;
+} sGenDexRanges[] =
+{
+    [1] = { NATIONAL_DEX_BULBASAUR,  NATIONAL_DEX_MEW },
+    [2] = { NATIONAL_DEX_CHIKORITA,  NATIONAL_DEX_CELEBI },
+    [3] = { NATIONAL_DEX_TREECKO,    NATIONAL_DEX_DEOXYS },
+    [4] = { NATIONAL_DEX_TURTWIG,    NATIONAL_DEX_ARCEUS },
+    [5] = { NATIONAL_DEX_VICTINI,    NATIONAL_DEX_GENESECT },
+    [6] = { NATIONAL_DEX_CHESPIN,    NATIONAL_DEX_VOLCANION },
+    [7] = { NATIONAL_DEX_ROWLET,     NATIONAL_DEX_MELMETAL },
+    [8] = { NATIONAL_DEX_GROOKEY,    NATIONAL_DEX_ENAMORUS },
+    [9] = { NATIONAL_DEX_SPRIGATITO, NATIONAL_DEX_PECHARUNT },
+};
+
+static bool32 IsLegendarySpecies(enum Species species)
+{
+    return gSpeciesInfo[species].isRestrictedLegendary
+        || gSpeciesInfo[species].isSubLegendary
+        || gSpeciesInfo[species].isMythical
+        || gSpeciesInfo[species].isUltraBeast
+        || gSpeciesInfo[species].isParadox;
+}
+
+static bool32 IsLevelEvolutionMethod(u16 method)
+{
+    return method == EVO_LEVEL || method == EVO_LEVEL_BATTLE_ONLY;
+}
+
+enum Species PickRandomSpeciesFromGenerations(u8 minGen, u8 maxGen, u8 level, bool32 waterOnly, bool32 legendaryOnly)
+{
+    u8 gen = minGen + Random() % (maxGen - minGen + 1);
+    enum Species species;
+
+    do
+    {
+        species = SPECIES_BULBASAUR + Random() % (NUM_SPECIES - SPECIES_BULBASAUR);
+    } while (!IsSpeciesEnabled(species)
+          || gSpeciesInfo[species].natDexNum < sGenDexRanges[gen].firstDex
+          || gSpeciesInfo[species].natDexNum > sGenDexRanges[gen].lastDex
+          || gSpeciesInfo[species].isMegaEvolution
+          || gSpeciesInfo[species].isPrimalReversion
+          || gSpeciesInfo[species].isUltraBurst
+          || gSpeciesInfo[species].isGigantamax
+          || gSpeciesInfo[species].isTeraForm
+          || gSpeciesInfo[species].isTotem
+          || IsLegendarySpecies(species) != legendaryOnly
+          || (waterOnly
+              && gSpeciesInfo[species].types[0] != TYPE_WATER
+              && gSpeciesInfo[species].types[1] != TYPE_WATER));
+
+    // Devolve while this stage evolves in by level above the target
+    // level (e.g. Salamence at level 30 becomes Shelgon).
+    enum Species preEvo;
+    while ((preEvo = GetSpeciesPreEvolution(species)) != SPECIES_NONE)
+    {
+        const struct Evolution *evos = GetSpeciesEvolutions(preEvo);
+        bool32 tooEvolved = FALSE;
+        if (evos != NULL)
+        {
+            for (int j = 0; evos[j].method != EVOLUTIONS_END; j++)
+            {
+                if (SanitizeSpeciesId(evos[j].targetSpecies) == species
+                 && IsLevelEvolutionMethod(evos[j].method)
+                 && evos[j].param > level)
+                    tooEvolved = TRUE;
+            }
+        }
+        if (!tooEvolved)
+            break;
+        species = preEvo;
+    }
+
+    // Evolve while this stage would have evolved by level by now
+    // (e.g. Bagon at level 55 becomes Salamence). Branching level
+    // evolutions pick one qualifying target at random.
+    bool32 evolved = TRUE;
+    while (evolved)
+    {
+        const struct Evolution *evos = GetSpeciesEvolutions(species);
+        int count = 0;
+        evolved = FALSE;
+        if (evos == NULL)
+            break;
+        for (int j = 0; evos[j].method != EVOLUTIONS_END; j++)
+        {
+            if (IsLevelEvolutionMethod(evos[j].method) && evos[j].param <= level)
+                count++;
+        }
+        if (count == 0)
+            break;
+        int pick = Random() % count;
+        for (int j = 0; evos[j].method != EVOLUTIONS_END; j++)
+        {
+            if (IsLevelEvolutionMethod(evos[j].method) && evos[j].param <= level && pick-- == 0)
+            {
+                species = evos[j].targetSpecies;
+                evolved = TRUE;
+                break;
+            }
+        }
+    }
+
+    return species;
+}
+
 void UpdateDaysPassedSinceFormChange(u16 days)
 {
     u32 i;
