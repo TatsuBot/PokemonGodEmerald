@@ -68,6 +68,8 @@ SlateportCity_OceanicMuseum_2F_EventScript_CaptStern::
 	msgbox SlateportCity_OceanicMuseum_2F_Text_SternThankYouForSavingUs, MSGBOX_DEFAULT
 	setvar VAR_0x8004, ITEM_DEVON_PARTS
 	call Common_EventScript_PlayerHandedOverTheItem
+	msgbox SlateportCity_OceanicMuseum_2F_Text_SternTeraOrb, MSGBOX_DEFAULT
+	giveitem ITEM_TERA_ORB
 	msgbox SlateportCity_OceanicMuseum_2F_Text_SternIveGotToGo, MSGBOX_DEFAULT
 	closemessage
 	fadescreen FADE_TO_BLACK
@@ -350,6 +352,15 @@ SlateportCity_OceanicMuseum_2F_Text_SternThankYouForSavingUs:
 	.string "Thank you for saving us!\p"
 	.string "Oh, yes, I almost forgot that you\n"
 	.string "even brought the parts from DEVON!$"
+
+SlateportCity_OceanicMuseum_2F_Text_SternTeraOrb:
+	.string "CAPT. STERN: Wait, what's this?\p"
+	.string "One of those TEAM AQUA grunts\n"
+	.string "dropped it when they ran off.\p"
+	.string "It looks like a TERA ORB. With it,\n"
+	.string "one of your POKéMON can TERASTALLIZE\n"
+	.string "once per battle, changing its type.\p"
+	.string "You'd better hold on to it, {PLAYER}{KUN}.$"
 
 SlateportCity_OceanicMuseum_2F_Text_SternIveGotToGo:
 	.string "CAPT. STERN: Whoops!\n"

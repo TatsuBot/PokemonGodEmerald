@@ -57,6 +57,9 @@ RustboroCity_DevonCorp_3F_EventScript_MeetPresident::
 	setflag FLAG_HIDE_RUSTBORO_CITY_POKEMON_SCHOOL_SCOTT
 	msgbox RustboroCity_DevonCorp_3F_Text_MrStoneExplainPokenavRestUp, MSGBOX_DEFAULT
 	closemessage
+	msgbox RustboroCity_DevonCorp_3F_Text_MrStoneDynamaxBand, MSGBOX_DEFAULT
+	giveitem ITEM_DYNAMAX_BAND
+	setflag FLAG_DYNAMAX_ENABLED
 	call Common_EventScript_OutOfCenterPartyHeal
 	msgbox RustboroCity_DevonCorp_3F_Text_MrStoneGoWithCautionAndCare, MSGBOX_DEFAULT
 	setflag FLAG_HIDE_ROUTE_116_WANDAS_BOYFRIEND
@@ -234,6 +237,17 @@ RustboroCity_DevonCorp_3F_Text_MrStoneExplainPokenavRestUp:
 	.string "have been making trouble far and wide.\p"
 	.string "I think it would be best if you rested\n"
 	.string "up before you go on your way.$"
+
+RustboroCity_DevonCorp_3F_Text_MrStoneDynamaxBand:
+	.string "MR. STONE: Oh, and one more thing.\p"
+	.string "This is a DYNAMAX BAND, a DEVON\n"
+	.string "prototype we've been developing.\p"
+	.string "With it, one of your POKéMON can\n"
+	.string "DYNAMAX once per battle, growing\n"
+	.string "huge for three turns.\p"
+	.string "MAGMA and AQUA have been using\n"
+	.string "tricks like this. Consider it\n"
+	.string "evening the odds!$"
 
 RustboroCity_DevonCorp_3F_Text_MrStoneGoWithCautionAndCare:
 	.string "MR. STONE: Well, then, {PLAYER}{KUN},\n"
