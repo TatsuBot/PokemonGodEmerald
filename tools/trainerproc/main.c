@@ -84,6 +84,9 @@ struct Pokemon
     bool shiny;
     int shiny_line;
 
+    bool shadow;
+    int shadow_line;
+
     int dynamax_level;
     int dynamax_level_line;
 
@@ -1488,6 +1491,14 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
                 if (!token_bool(p, &value, &pokemon->shiny))
                     any_error = !show_parse_error(p);
             }
+            else if (is_literal_token(&key, "Shadow"))
+            {
+                if (pokemon->shadow_line)
+                    any_error = !set_show_parse_error(p, key.location, "duplicate 'Shadow'");
+                pokemon->shadow_line = value.location.line;
+                if (!token_bool(p, &value, &pokemon->shadow))
+                    any_error = !show_parse_error(p);
+            }
             else if (is_literal_token(&key, "Dynamax Level"))
             {
                 if (pokemon->dynamax_level_line)
@@ -1521,7 +1532,7 @@ static bool parse_trainer(struct Parser *p, const struct Parsed *parsed, struct 
             }
             else
             {
-                any_error = !set_show_parse_error(p, key.location, "expected one of 'EVs', 'IVs', 'Ability', 'Level', 'Ball', 'Happiness', 'Nature', 'Shiny', 'Dynamax Level', 'Gigantamax', or 'Tera Type'");
+                any_error = !set_show_parse_error(p, key.location, "expected one of 'EVs', 'IVs', 'Ability', 'Level', 'Ball', 'Happiness', 'Nature', 'Shiny', 'Shadow', 'Dynamax Level', 'Gigantamax', or 'Tera Type'");
             }
         }
 
@@ -2101,6 +2112,14 @@ static void fprint_trainers(const char *output_path, FILE *f, struct Parsed *par
                 fprintf(f, "#line %d\n", pokemon->shiny_line);
                 fprintf(f, "            .isShiny = ");
                 fprint_bool(f, pokemon->shiny);
+                fprintf(f, ",\n");
+            }
+
+            if (pokemon->shadow_line)
+            {
+                fprintf(f, "#line %d\n", pokemon->shadow_line);
+                fprintf(f, "            .isShadow = ");
+                fprint_bool(f, pokemon->shadow);
                 fprintf(f, ",\n");
             }
 

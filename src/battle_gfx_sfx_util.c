@@ -674,6 +674,13 @@ void BattleLoadMonSpriteGfx(struct Pokemon *mon, enum BattlerId battler)
         CpuCopy32(&gPlttBufferFaded[paletteOffset], &gPlttBufferUnfaded[paletteOffset], PLTT_SIZEOF(16));
     }
 
+    // shadow tint
+    if (GetMonData(mon, MON_DATA_IS_SHADOW))
+    {
+        BlendPalette(paletteOffset, 16, 9, RGB(4, 0, 10));
+        CpuCopy32(gPlttBufferFaded + paletteOffset, gPlttBufferUnfaded + paletteOffset, PLTT_SIZEOF(16));
+    }
+
     // dynamax tint
     if (GetActiveGimmick(battler) == GIMMICK_DYNAMAX)
     {

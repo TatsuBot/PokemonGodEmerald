@@ -1413,7 +1413,7 @@ void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
 
         u8 baseStat = GetSpeciesBaseStat(species, i);
         s32 n = (((2 * baseStat + iv[i] + ev[i] / 4) * level) / 100) + 5;
-        n = ModifyStatByNature(nature, n, i);
+        n = ModifyStatByNature(nature, n, i, GetMonData(mon, MON_DATA_IS_SHADOW));
         if (B_FRIENDSHIP_BOOST == TRUE)
             n = n + ((n * 10 * friendship) / (MAX_FRIENDSHIP * 100));
         SetMonData(mon, MON_DATA_MAX_HP + i, &n);
@@ -4816,15 +4816,17 @@ u8 GetTrainerEncounterMusicId(u16 trainerOpponentId)
         return gTrainers[difficulty][sanitizedTrainerId].encounterMusic;
 }
 
-u16 ModifyStatByNature(u8 nature, u16 stat, enum Stat statIndex)
+u16 ModifyStatByNature(u8 nature, u16 stat, enum Stat statIndex, bool32 isShadow)
 {
-    // Don't modify HP, Accuracy, or Evasion by nature
+    // Don't modify HP, Accuracy, or Evasion by nature.
+    // Shadow Pokemon have their nature exaggerated: the boosted stat
+    // gains 20% instead of 10%, the lowered stat only loses 5%.
     if (statIndex <= STAT_HP || statIndex > NUM_NATURE_STATS || gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown)
         return stat;
     else if (statIndex == gNaturesInfo[nature].statUp)
-        return stat * 110 / 100;
+        return stat * (isShadow ? 120 : 110) / 100;
     else if (statIndex == gNaturesInfo[nature].statDown)
-        return stat * 90 / 100;
+        return stat * (isShadow ? 95 : 90) / 100;
     else
         return stat;
 }

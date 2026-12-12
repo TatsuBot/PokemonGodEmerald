@@ -134,7 +134,17 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
     else
         errorf("Unkwown trainer mon gender value %d", trainerMon->gender);
     personality |= genderValue;
-    ModifyPersonalityForNature(&personality, trainerMon->nature);
+    enum Nature nature = trainerMon->nature;
+    // Shadow Pokemon always have a non-neutral nature for their
+    // exaggerated nature modifiers to act on.
+    if (trainerMon->isShadow && nature < NUM_NATURES
+        && gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown)
+    {
+        do {
+            nature = Random() % NUM_NATURES;
+        } while (gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown);
+    }
+    ModifyPersonalityForNature(&personality, nature);
     CreateMon(mon, trainerMon->species, trainerMon->lvl, personality, trainer->otID);
     if (trainerMon->nickname != NULL)
         SetMonData(mon, MON_DATA_NICKNAME, trainerMon->nickname);
@@ -195,6 +205,8 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
 
     data = trainerMon->isShiny;
     SetMonData(mon, MON_DATA_IS_SHINY, &data);
+    data = trainerMon->isShadow;
+    SetMonData(mon, MON_DATA_IS_SHADOW, &data);
     if (trainerMon->shouldUseDynamax)
     {
         data = trainerMon->dynamaxLevel;
