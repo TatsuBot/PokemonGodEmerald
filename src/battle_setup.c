@@ -1024,6 +1024,26 @@ static void CB2_GiveStarter(void)
         SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_IS_SHINY, &isShiny);
         SetMonMoveSlot(&gParties[B_TRAINER_PLAYER][0], MOVE_EXTREME_SPEED, 0);
     }
+    else if (starterMon == SPECIES_MUDKIP)
+    {
+        // DEBUG: the Shadow starter, for testing Shadow on the
+        // player's side. Guaranteed a non-neutral nature so the
+        // exaggerated nature modifiers are visible in its stats.
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+        u32 personality = GetMonData(mon, MON_DATA_PERSONALITY);
+        u8 nature = GetNatureFromPersonality(personality);
+        bool32 isShadow = TRUE;
+        if (gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown)
+        {
+            do {
+                nature = Random() % NUM_NATURES;
+            } while (gNaturesInfo[nature].statUp == gNaturesInfo[nature].statDown);
+            ModifyPersonalityForNature(&personality, nature);
+            SetMonData(mon, MON_DATA_PERSONALITY, &personality);
+        }
+        SetMonData(mon, MON_DATA_IS_SHADOW, &isShadow);
+        CalculateMonStats(mon);
+    }
     ResetTasks();
     PlayBattleBGM();
     SetMainCallback2(CB2_StartFirstBattle);
