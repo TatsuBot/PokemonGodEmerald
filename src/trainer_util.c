@@ -134,7 +134,7 @@ void GenerateMonFromTrainerMon(struct Pokemon *mon, const struct TrainerMon *tra
     else
         errorf("Unkwown trainer mon gender value %d", trainerMon->gender);
     personality |= genderValue;
-    enum Nature nature = trainerMon->nature;
+    u8 nature = trainerMon->nature;
     // Shadow Pokemon always have a non-neutral nature for their
     // exaggerated nature modifiers to act on.
     if (trainerMon->isShadow && nature < NUM_NATURES
