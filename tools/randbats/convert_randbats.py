@@ -21,8 +21,8 @@ REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
 # Showdown names whose normalized form does not match a constant.
 SPECIAL_CASES = {
-    "As One (Spectrier)": "ABILITY_AS_ONE_SPECTRIER",
-    "As One (Glastrier)": "ABILITY_AS_ONE_GLASTRIER",
+    "As One (Spectrier)": "ABILITY_AS_ONE_SHADOW_RIDER",
+    "As One (Glastrier)": "ABILITY_AS_ONE_ICE_RIDER",
 }
 
 
