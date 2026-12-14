@@ -6589,13 +6589,26 @@ static const struct
     [9] = { NATIONAL_DEX_SPRIGATITO, NATIONAL_DEX_PECHARUNT },
 };
 
-static bool32 IsLegendarySpecies(enum Species species)
+bool32 IsLegendarySpecies(enum Species species)
 {
     return gSpeciesInfo[species].isRestrictedLegendary
         || gSpeciesInfo[species].isSubLegendary
         || gSpeciesInfo[species].isMythical
         || gSpeciesInfo[species].isUltraBeast
         || gSpeciesInfo[species].isParadox;
+}
+
+// Generation by national dex number, so regional forms count as their
+// base species' generation.
+u8 GetSpeciesGeneration(enum Species species)
+{
+    u8 gen;
+    for (gen = 1; gen <= 9; gen++)
+    {
+        if (gSpeciesInfo[species].natDexNum <= sGenDexRanges[gen].lastDex)
+            return gen;
+    }
+    return 9;
 }
 
 static bool32 IsLevelEvolutionMethod(u16 method)

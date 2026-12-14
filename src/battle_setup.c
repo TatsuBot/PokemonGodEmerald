@@ -57,6 +57,7 @@
 #include "constants/items.h"
 #include "constants/songs.h"
 #include "constants/trainers.h"
+#include "data/randbats_sets.h"
 #include "constants/trainer_hill.h"
 #include "constants/weather.h"
 
@@ -2258,6 +2259,49 @@ static bool32 IsRegularTrainerClass(u8 trainerClass)
     }
 }
 
+// Pick up to 4 moves from a Random Battle set's movepool, guaranteeing
+// one STAB move when the pool has one.
+static void AssignRandbatsMoves(struct TrainerMon *trainerMon, const struct RandbatsSet *set)
+{
+    u8 chosen = 0;
+    u8 i;
+    bool32 picked[10] = {0};
+
+    if (set->moveCount <= MAX_MON_MOVES)
+    {
+        for (i = 0; i < set->moveCount; i++)
+            trainerMon->moves[i] = set->moves[i];
+        return;
+    }
+
+    // Guarantee one STAB move.
+    u8 stabCount = 0;
+    u8 stabIndices[10];
+    for (i = 0; i < set->moveCount; i++)
+    {
+        enum Type moveType = gMovesInfo[set->moves[i]].type;
+        if (moveType == gSpeciesInfo[set->species].types[0]
+         || moveType == gSpeciesInfo[set->species].types[1])
+            stabIndices[stabCount++] = i;
+    }
+    if (stabCount > 0)
+    {
+        u8 stabIndex = stabIndices[Random() % stabCount];
+        trainerMon->moves[chosen++] = set->moves[stabIndex];
+        picked[stabIndex] = TRUE;
+    }
+
+    while (chosen < MAX_MON_MOVES)
+    {
+        u8 index = Random() % set->moveCount;
+        if (!picked[index])
+        {
+            trainerMon->moves[chosen++] = set->moves[index];
+            picked[index] = TRUE;
+        }
+    }
+}
+
 void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Trainer *trainer)
 {
     s32 i;
@@ -2283,9 +2327,12 @@ void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Traine
         GenerateMonFromTrainerMon(&party[i], &trainer->party[monIndex], trainerGen);
     }
 
-    // DEBUG: inject one Gen 4-9 mon into regular trainers with room.
-    // Skipped when the half-team multi cap applied, since those parties
-    // are limited to 3 by rule even if the trainer has more.
+    // Fill regular trainers' teams out to a full party with Pokemon
+    // Showdown Random Battle sets. The species pool is badge-gated the
+    // same way wild encounters are: Gens 1-3 always, then one more
+    // generation per badge. Skipped when the half-team multi cap
+    // applied, since those parties are limited to 3 by rule even if
+    // the trainer has more.
     bool32 halfTeamCap = (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
                       && (B_MULTI_HALF_TEAMS || trainer->multiTeamSize == MULTI_TEAM_SIZE_HALF);
     if (monsCount > 0 && monsCount < PARTY_SIZE && !halfTeamCap
@@ -2293,6 +2340,11 @@ void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Traine
     {
         u8 minLevel = MAX_LEVEL;
         u8 maxLevel = 1;
+        u8 badgeCount = GetBadgeCount();
+        u8 maxGen = min(3 + badgeCount, 9);
+        // After gym 7, one filler slot in 20 trainers is a legendary
+        // (any generation) instead of a regular set.
+        bool32 legendaryFiller = (badgeCount >= 7 && Random() % 20 == 0);
         for (i = 0; i < monsCount; i++)
         {
             u8 monLevel = GetMonData(&party[i], MON_DATA_LEVEL);
@@ -2302,18 +2354,34 @@ void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Traine
                 maxLevel = monLevel;
         }
 
-        struct TrainerMon injectedMon = {0};
-        injectedMon.lvl = minLevel + Random() % (maxLevel - minLevel + 1);
-        // After gym 7, the injected mon has a 1-in-20 chance of being a
-        // legendary (any generation) instead of a regular Gen 4-9 mon.
-        if (GetBadgeCount() >= 7 && Random() % 20 == 0)
-            injectedMon.species = PickRandomSpeciesFromGenerations(1, 9, injectedMon.lvl, FALSE, TRUE);
-        else
-            injectedMon.species = PickRandomSpeciesFromGenerations(4, 9, injectedMon.lvl, FALSE, FALSE);
-        injectedMon.iv = GetMonData(&party[0], MON_DATA_IVS);
-        injectedMon.nature = NATURE_RANDOM;
-        injectedMon.gender = TRAINER_MON_RANDOM_GENDER;
-        GenerateMonFromTrainerMon(&party[monsCount], &injectedMon, trainerGen);
+        while (monsCount < PARTY_SIZE)
+        {
+            const struct RandbatsSet *set;
+            struct TrainerMon fillerMon = {0};
+            bool32 duplicate;
+            do {
+                set = &sRandbatsSets[Random() % ARRAY_COUNT(sRandbatsSets)];
+                duplicate = FALSE;
+                for (i = 0; i < monsCount; i++)
+                {
+                    if (GetMonData(&party[i], MON_DATA_SPECIES) == set->species)
+                        duplicate = TRUE;
+                }
+            } while (duplicate
+                  || IsLegendarySpecies(set->species) != legendaryFiller
+                  || (!legendaryFiller && GetSpeciesGeneration(set->species) > maxGen));
+            legendaryFiller = FALSE;
+
+            fillerMon.species = set->species;
+            fillerMon.lvl = minLevel + Random() % (maxLevel - minLevel + 1);
+            fillerMon.iv = GetMonData(&party[0], MON_DATA_IVS);
+            fillerMon.nature = NATURE_RANDOM;
+            fillerMon.gender = TRAINER_MON_RANDOM_GENDER;
+            fillerMon.ability = set->abilities[Random() % set->abilityCount];
+            AssignRandbatsMoves(&fillerMon, set);
+            GenerateMonFromTrainerMon(&party[monsCount], &fillerMon, trainerGen);
+            monsCount++;
+        }
     }
 
     Free(trainerGen);
