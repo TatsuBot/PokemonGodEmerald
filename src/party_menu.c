@@ -50,6 +50,7 @@
 #include "player_pc.h"
 #include "pokemon.h"
 #include "pokemon_icon.h"
+#include "constants/pokemon_icon.h"
 #include "pokemon_jump.h"
 #include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
@@ -4384,6 +4385,22 @@ static void CreatePartyMonIconSprite(struct Pokemon *mon, struct PartyMenuBox *m
     enum Species species = GetMonData(mon, MON_DATA_SPECIES);
     bool32 isEgg = GetMonData(mon, MON_DATA_IS_EGG);
     CreatePartyMonIconSpriteParameterized(species, GetMonData(mon, MON_DATA_PERSONALITY), isEgg, menuBox, 1);
+    if (species != SPECIES_NONE && GetMonData(mon, MON_DATA_IS_SHADOW))
+    {
+        // Icon palettes are shared by palette index, so a Shadow mon
+        // gets its own tinted copy in a dedicated slot.
+        u8 palIndex = gSpeciesInfo[species].iconPalIndex;
+        struct SpritePalette pal = { gMonIconPaletteTable[palIndex].data,
+                                     POKE_ICON_BASE_PAL_TAG + 16 + (menuBox - sPartyMenuBoxes) * 8 + palIndex };
+        u32 paletteNum = LoadSpritePalette(&pal);
+        if (paletteNum != 0xFF)
+        {
+            u32 paletteOffset = OBJ_PLTT_ID(paletteNum);
+            BlendPalette(paletteOffset, 16, 9, RGB(4, 0, 10));
+            CpuCopy32(&gPlttBufferFaded[paletteOffset], &gPlttBufferUnfaded[paletteOffset], PLTT_SIZEOF(16));
+            gSprites[menuBox->monSpriteId].oam.paletteNum = paletteNum;
+        }
+    }
     UpdatePartyMonHPBar(menuBox->monSpriteId, mon);
 }
 

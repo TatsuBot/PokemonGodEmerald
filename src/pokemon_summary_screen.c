@@ -137,7 +137,8 @@ static EWRAM_DATA struct PokemonSummaryScreenData
         enum Species species2; // 0x2
         u8 isEgg:1; // 0x4
         u8 isShiny:1;
-        u8 padding:6;
+        u8 isShadow:1;
+        u8 padding:5;
         u8 level; // 0x5
         u8 ribbonCount; // 0x6
         u8 ailment; // 0x7
@@ -1528,6 +1529,7 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
     case 0:
         sum->species = GetMonData(mon, MON_DATA_SPECIES);
         sum->species2 = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
+        sum->isShadow = GetMonData(mon, MON_DATA_IS_SHADOW);
         sum->exp = GetMonData(mon, MON_DATA_EXP);
         sum->level = GetMonData(mon, MON_DATA_LEVEL);
         sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
@@ -4508,7 +4510,18 @@ static u8 LoadMonGfxAndSprite(struct Pokemon *mon, s16 *state)
         (*state)++;
         return 0xFF;
     case 1:
-        LoadSpritePaletteWithTag(GetMonSpritePalFromSpeciesAndPersonalityIsEgg(summary->species, summary->isShiny, summary->pid, summary->isEgg), summary->species2);
+        const u16 *pal = GetMonSpritePalFromSpeciesAndPersonalityIsEgg(summary->species, summary->isShiny, summary->pid, summary->isEgg);
+        u32 paletteOffset;
+        LoadSpritePaletteWithTag(pal, summary->species2);
+        paletteOffset = OBJ_PLTT_ID(IndexOfSpritePaletteTag(summary->species2));
+        // Reload the palette in case a previous mon of the same species
+        // left a Shadow tint (or lack of one) in this slot.
+        LoadPalette(pal, paletteOffset, PLTT_SIZE_4BPP);
+        if (summary->isShadow)
+        {
+            BlendPalette(paletteOffset, 16, 9, RGB(4, 0, 10));
+            CpuCopy32(&gPlttBufferFaded[paletteOffset], &gPlttBufferUnfaded[paletteOffset], PLTT_SIZEOF(16));
+        }
         SetMultiuseSpriteTemplateToPokemon(summary->species2, B_POSITION_OPPONENT_LEFT);
         (*state)++;
         return 0xFF;
